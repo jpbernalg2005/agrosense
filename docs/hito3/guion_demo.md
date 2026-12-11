@@ -7,6 +7,26 @@
 - [ ] Ensayo completo en MiniStack: `apply` → `demo.py` → `destroy`.
 - [ ] Dejar abiertas tres terminales (T1 MiniStack y Terraform, T2 demo, T3 DLQ) y el editor en `terraform/`.
 - [ ] Fuente grande en las terminales; colores activados.
+- [ ] **Windows:** Docker Desktop encendido y la imagen construida (`docker build -t agrosense-ministack docker/ministack`). Sin contenedor `ministack` corriendo ni `terraform.tfstate` en `envs/ministack` (se parte de cero en el minuto 4:00).
+
+### Comandos exactos (Windows, modo Zero Trust: IAM evaluado en vivo)
+Medido en el ensayo: `validate` 6 s · `apply` 89 s · transacción 2,4 s · pico 2,7 s · Athena 4 s · DLQ 187 s · `destroy` 44 s.
+```powershell
+# T1 · 4:00
+docker run -d --name ministack -p 4566:4566 -e AUTH=true -e USE_SSL=1 agrosense-ministack
+terraform -chdir=terraform/envs/ministack validate
+terraform -chdir=terraform/envs/ministack apply -auto-approve -var "endpoint=https://localhost:4566" -var "lambda_ca_bundle=/tmp/ministack-tls/server.crt"
+# T3 · 6:00
+python scripts/demo.py dlq --endpoint https://localhost:4566
+# T2 · 6:30 en adelante
+python scripts/demo.py --pausa --endpoint https://localhost:4566
+python scripts/demo.py pico --lotes 50 --endpoint https://localhost:4566
+python scripts/demo.py athena --endpoint https://localhost:4566
+python scripts/demo.py zerotrust --endpoint https://localhost:4566     # plan B si AWS no está
+# T1 · 18:00
+terraform -chdir=terraform/envs/ministack destroy -auto-approve -var "endpoint=https://localhost:4566" -var "lambda_ca_bundle=/tmp/ministack-tls/server.crt"
+```
+No definir `AWS_ENDPOINT_URL` en las terminales: boto3 y Terraform lo leen y mandarían la parte de AWS a `localhost`.
 
 ---
 
@@ -20,12 +40,13 @@
 | 4:00 | Vicente | T1: `docker run -d --name ministack -p 4566:4566 agrosense-ministack` (Windows; en Linux/WSL `ministack -d`) · `terraform ... validate` · `terraform ... apply -auto-approve` | Mientras corre: "Crea 72 recursos: buckets cifrados, la cola con DLQ, 3 tablas, 2 Lambdas, la API, Glue, Athena, alarmas y los roles de usuario." |
 | 6:00 | José Pablo | T3: `python scripts/demo.py dlq` | "Subimos un lote corrupto. Lo dejamos corriendo: en unos 3 minutos debería quedar aislado en la DLQ." |
 | 6:30 | José Pablo | T2: `python scripts/demo.py --pausa` | Narrar los 5 pasos (abajo). |
-| 10:00 | José Pablo | T2: `python scripts/demo.py pico --lotes 50` | "Reconexión: 50 lotes de golpe. La cola los absorbe y como máximo trabajan 10 Lambdas. Se procesan en unos segundos (~7 s en este equipo)." |
+| 10:00 | José Pablo | T2: `python scripts/demo.py pico --lotes 50` | "Reconexión: 50 lotes de golpe. La cola los absorbe y como máximo trabajan 10 Lambdas. Se procesan en ~3 s." |
 | 11:00 | Vicente | T2: `python scripts/demo.py athena` | "El historial está en JSONL.gz y Athena lo lee directo. Comprimido pesa 10 veces menos, y Athena cobra por los bytes que lee." |
 | 12:00 | José Pablo | T3: resultado de la DLQ | "Llegó a la DLQ en ~185 s: 3 intentos × 60 s. La cola principal nunca se bloqueó y la alarma avisa." |
 | 13:00 | Vicente | T1: `terraform -chdir=terraform/envs/aws plan` → *No changes* | "Este es el mismo código, aplicado en AWS antes de la clase: el plan muestra que la nube coincide con el código." |
 | 14:00 | Vicente | T2: `python scripts/demo.py --entorno aws --token ...` | "La misma transacción, ahora en la nube real." |
 | 15:30 | José Pablo | T2: `python scripts/demo.py zerotrust --entorno aws` | "Probamos los roles: el agrónomo de PR-001 ve su predio y no el PR-002; el analista no toca DynamoDB ni los lotes crudos." |
+| 13:00–16:30 | — | **Plan B si AWS no está desplegado** | T1: `terraform -chdir=terraform/envs/aws validate` ("el mismo código valida para la nube"). T2: `demo.py zerotrust --endpoint https://localhost:4566` ("MiniStack evalúa IAM de verdad: 7 de 7 rechazos y permisos esperados; LeadingKeys por predio necesita AWS porque MiniStack no sustituye variables de política"). |
 | 17:00 | José Pablo | Lámina anti-DDoS de costo | "Cada capa tiene un tope: throttling de 20 rps, token y URL de 5 min, 10 Lambdas, 100 MB por consulta y un budget de US$10." |
 | 18:00 | Vicente | T1: `terraform -chdir=terraform/envs/ministack destroy -auto-approve` | "Y con un comando se desmonta todo." |
 | 18:45 | Ambos | Cierre | "Terraform modular, permisos mínimos verificados y una transacción completa en ~3 s, por unos US$2 por predio al año. ¿Preguntas?" |
