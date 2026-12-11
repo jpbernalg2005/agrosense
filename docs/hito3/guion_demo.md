@@ -2,8 +2,7 @@
 
 **Antes de la clase (en casa, el mismo día):**
 - [ ] `pip install -r requirements.txt` y `terraform -version` (≥ 1.6).
-- [ ] `terraform init` en `envs/ministack` y en `envs/aws`, para que los providers queden descargados.
-- [ ] **AWS ya desplegado:** `export TF_VAR_demo_gateway_token=...` y `terraform -chdir=terraform/envs/aws apply`. Confirmar el correo de SNS.
+- [ ] `terraform init` en `envs/ministack` y en `envs/aws` (este último solo para `validate`), para que los providers queden descargados.
 - [ ] Ensayo completo en MiniStack: `apply` → `demo.py` → `destroy`.
 - [ ] Dejar abiertas tres terminales (T1 MiniStack y Terraform, T2 demo, T3 DLQ) y el editor en `terraform/`.
 - [ ] Fuente grande en las terminales; colores activados.
@@ -22,34 +21,36 @@ python scripts/demo.py dlq --endpoint https://localhost:4566
 python scripts/demo.py --pausa --endpoint https://localhost:4566
 python scripts/demo.py pico --lotes 50 --endpoint https://localhost:4566
 python scripts/demo.py athena --endpoint https://localhost:4566
-python scripts/demo.py zerotrust --endpoint https://localhost:4566     # plan B si AWS no está
+python scripts/verificar_terraform.py
+python scripts/demo.py zerotrust --endpoint https://localhost:4566
 # T1 · 18:00
 terraform -chdir=terraform/envs/ministack destroy -auto-approve -var "endpoint=https://localhost:4566" -var "lambda_ca_bundle=/tmp/ministack-tls/server.crt"
 ```
-No definir `AWS_ENDPOINT_URL` en las terminales: boto3 y Terraform lo leen y mandarían la parte de AWS a `localhost`.
+La demo es solo en MiniStack (el profesor confirmó que no se exige desplegar en AWS). `envs/aws` queda en el repo como evidencia de portabilidad.
 
 ---
 
 | Min | Quién | Qué se hace | Qué se dice |
 |---|---|---|---|
-| 0:00 | José Pablo | Portada | "Mostramos AgroSense desplegado con Terraform: primero en MiniStack, después en AWS, y una transacción real de punta a punta." |
+| 0:00 | José Pablo | Portada | "Mostramos AgroSense desplegado con Terraform en MiniStack, con IAM evaluado de verdad, y una transacción real de punta a punta." |
 | 0:45 | José Pablo | Lámina del feedback | "Aplicamos las tres observaciones del Hito 2: el nivel 2 sin duplicados, el timeout de 10 s con visibilidad de 60 s (la DLQ llega en ~3 min, no en ~9), y Athena leyendo gzip, con Parquet como evolución." |
 | 1:30 | Vicente | Editor: árbol `terraform/` | "Son 9 módulos, uno por capa, y dos entornos. El código es el mismo; MiniStack y AWS solo cambian el provider y unas variables." |
 | 2:30 | Vicente | `modules/compute/main.tf`: *event source mapping* + `precondition` | "Lotes de 10, ventana de 5 s, respuesta parcial y máximo 10 Lambdas. Si alguien pone una visibilidad menor que 6 veces el timeout, Terraform no deja aplicar." |
 | 3:15 | Vicente | `policies/processor-policy.json.tftpl` | "Las políticas son JSON. La Lambda solo puede leer `raw/`, escribir `curated/lecturas/` y sus dos tablas. Ningún Allow usa `*`, y un script lo verifica." |
-| 4:00 | Vicente | T1: `docker run -d --name ministack -p 4566:4566 agrosense-ministack` (Windows; en Linux/WSL `ministack -d`) · `terraform ... validate` · `terraform ... apply -auto-approve` | Mientras corre: "Crea 72 recursos: buckets cifrados, la cola con DLQ, 3 tablas, 2 Lambdas, la API, Glue, Athena, alarmas y los roles de usuario." |
+| 4:00 | Vicente | T1: `docker run ... -e AUTH=true -e USE_SSL=1 agrosense-ministack` · `terraform ... validate` · `terraform ... apply -auto-approve -var ...` (ver comandos exactos) | Mientras corre: "Crea 72 recursos: buckets cifrados, la cola con DLQ, 3 tablas, 2 Lambdas, la API, Glue, Athena, alarmas y los roles de usuario." |
 | 6:00 | José Pablo | T3: `python scripts/demo.py dlq` | "Subimos un lote corrupto. Lo dejamos corriendo: en unos 3 minutos debería quedar aislado en la DLQ." |
 | 6:30 | José Pablo | T2: `python scripts/demo.py --pausa` | Narrar los 5 pasos (abajo). |
 | 10:00 | José Pablo | T2: `python scripts/demo.py pico --lotes 50` | "Reconexión: 50 lotes de golpe. La cola los absorbe y como máximo trabajan 10 Lambdas. Se procesan en ~3 s." |
 | 11:00 | Vicente | T2: `python scripts/demo.py athena` | "El historial está en JSONL.gz y Athena lo lee directo. Comprimido pesa 10 veces menos, y Athena cobra por los bytes que lee." |
 | 12:00 | José Pablo | T3: resultado de la DLQ | "Llegó a la DLQ en ~185 s: 3 intentos × 60 s. La cola principal nunca se bloqueó y la alarma avisa." |
-| 13:00 | Vicente | T1: `terraform -chdir=terraform/envs/aws plan` → *No changes* | "Este es el mismo código, aplicado en AWS antes de la clase: el plan muestra que la nube coincide con el código." |
-| 14:00 | Vicente | T2: `python scripts/demo.py --entorno aws --token ...` | "La misma transacción, ahora en la nube real." |
-| 15:30 | José Pablo | T2: `python scripts/demo.py zerotrust --entorno aws` | "Probamos los roles: el agrónomo de PR-001 ve su predio y no el PR-002; el analista no toca DynamoDB ni los lotes crudos." |
-| 13:00–16:30 | — | **Plan B si AWS no está desplegado** | T1: `terraform -chdir=terraform/envs/aws validate` ("el mismo código valida para la nube"). T2: `demo.py zerotrust --endpoint https://localhost:4566` ("MiniStack evalúa IAM de verdad: 7 de 7 rechazos y permisos esperados; LeadingKeys por predio necesita AWS porque MiniStack no sustituye variables de política"). |
-| 17:00 | José Pablo | Lámina anti-DDoS de costo | "Cada capa tiene un tope: throttling de 20 rps, token y URL de 5 min, 10 Lambdas, 100 MB por consulta y un budget de US$10." |
-| 18:00 | Vicente | T1: `terraform -chdir=terraform/envs/ministack destroy -auto-approve` | "Y con un comando se desmonta todo." |
-| 18:45 | Ambos | Cierre | "Terraform modular, permisos mínimos verificados y una transacción completa en ~3 s, por unos US$2 por predio al año. ¿Preguntas?" |
+| 13:00 | Vicente | T2: `python scripts/verificar_terraform.py` → OK | "Un script revisa los 9 módulos y las 10 políticas: si alguien agrega un `*` en un Allow, falla." |
+| 13:30 | José Pablo | T2: `python scripts/demo.py zerotrust` | "MiniStack está evaluando IAM de verdad. Probamos cada rol: el agrónomo sin etiqueta de predio no entra, el analista no toca DynamoDB ni los lotes crudos y el encargado no puede escribir alertas falsas ni hacer Scan. 7 de 7 como se esperaba." |
+| 15:00 | Vicente | Editor: `envs/ministack/main.tf` junto a `envs/aws/main.tf` | "Para la nube es el mismo módulo: cambian el provider y unas variables (protección contra borrado, budget, concurrencia). El entorno `aws` valida con `terraform validate`." |
+| 16:00 | José Pablo | Lámina anti-DDoS de costo | "Cada capa tiene un tope: throttling de 20 rps, token y URL de 5 min, 10 Lambdas, 100 MB por consulta y un budget de US$10." |
+| 17:00 | Vicente | T1: `terraform -chdir=terraform/envs/ministack destroy -auto-approve -var ...` | "Y con un comando se desmonta todo." (tarda ~45 s) |
+| 18:00 | Ambos | Cierre | "Terraform modular, permisos mínimos verificados con IAM real y una transacción completa en ~3 s, por unos US$2 por predio al año. ¿Preguntas?" |
+
+Quedan ~2 min de holgura para imprevistos o preguntas.
 
 ## Narración de la transacción (`demo.py --pausa`)
 1. **POST /v1/lotes:** "El gateway pide permiso. Con un token falso recibe 403; con el válido, una URL que sirve 5 minutos para un solo archivo, en una ruta que decide el servidor."
@@ -66,4 +67,5 @@ No definir `AWS_ENDPOINT_URL` en las terminales: boto3 y Terraform lo leen y man
   1. `verificar_terraform.py` falla si aparece un comodín;
   2. en MiniStack con `AUTH=true` todo el flujo funciona con esos roles;
   3. `demo.py zerotrust` muestra los rechazos.
+- **¿Y en AWS real?** El mismo código tiene un entorno `envs/aws` que valida; solo cambian provider y variables. Lo único que MiniStack no puede mostrar es `LeadingKeys` por predio (no sustituye `${aws:PrincipalTag/predio_id}`), y eso es justo lo que AWS sí hace.
 - **¿Qué encontraron al probar con IAM real?** Que la condición `s3:content-type` del Hito 2 no existe en S3 y habría bloqueado todas las subidas. Se reemplazó por `NotResource raw/*.csv`, y el tipo de contenido queda firmado en la URL.
