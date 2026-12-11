@@ -68,7 +68,14 @@ terraform -chdir=terraform/envs/ministack apply -auto-approve \
   -var endpoint=https://localhost:4566 -var lambda_ca_bundle=$CERT
 make demo zerotrust ENDPOINT=https://localhost:4566
 ```
-PowerShell: `$env:AUTH="true"; $env:USE_SSL="1"; ministack` y agrega `--endpoint https://localhost:4566` a `demo.py`.
+**Windows (Docker)**: las Lambdas corren dentro del contenedor, así que el certificado es la ruta *dentro* del contenedor.
+```powershell
+docker rm -f ministack; Remove-Item terraform/envs/ministack/terraform.tfstate* -ErrorAction SilentlyContinue
+docker run -d --name ministack -p 4566:4566 -e AUTH=true -e USE_SSL=1 agrosense-ministack
+terraform -chdir=terraform/envs/ministack apply -auto-approve -var "endpoint=https://localhost:4566" -var "lambda_ca_bundle=/tmp/ministack-tls/server.crt"
+python scripts/demo.py --endpoint https://localhost:4566
+python scripts/demo.py zerotrust --endpoint https://localhost:4566
+```
 
 ## Nube (AWS)
 ```bash

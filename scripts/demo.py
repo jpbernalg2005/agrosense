@@ -103,6 +103,8 @@ class Nube:
             base.update(endpoint_url=args.endpoint, aws_access_key_id="test", aws_secret_access_key="test")
             if args.endpoint.startswith("https://localhost"):
                 base["verify"] = False  # MiniStack con USE_SSL=1 usa un certificado autofirmado
+                import urllib3  # el aviso es esperable aquí y ensucia la pantalla de la demo
+                urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
         self.ssl = ssl._create_unverified_context() if self.local else None
         self.kw = base
 
