@@ -41,9 +41,12 @@ make athena               # SQL sobre el historial
 make destroy
 ```
 
-**Windows (PowerShell)**
+**Windows (PowerShell + Docker Desktop)**
+
+MiniStack nativo en Windows crea los recursos pero **no puede ejecutar Lambdas** (usa `pass_fds`, que no existe en Windows). Por eso se corre en Docker, con una imagen que agrega DuckDB (Athena real) y boto3 (Lambdas):
 ```powershell
-ministack -d
+docker build -t agrosense-ministack docker/ministack         # una vez
+docker run -d --name ministack -p 4566:4566 agrosense-ministack
 terraform -chdir=terraform/envs/ministack init
 terraform -chdir=terraform/envs/ministack apply -auto-approve
 python scripts/demo.py               # transacción
@@ -52,6 +55,8 @@ python scripts/demo.py pico --lotes 50
 python scripts/demo.py athena
 terraform -chdir=terraform/envs/ministack destroy -auto-approve
 ```
+MiniStack no persiste datos: si se reinicia el contenedor (`docker rm -f ministack`), borra también `terraform/envs/ministack/terraform.tfstate*` antes del próximo `apply`.
+Si usas `ministack -d` nativo (solo para crear recursos), define antes `$env:TMPDIR = $env:TEMP`; si no, falla al abrir `/tmp`.
 
 ### Modo Zero Trust (IAM evaluado de verdad)
 MiniStack puede evaluar las políticas IAM (`AUTH=true`). Como los buckets exigen TLS, también se activa HTTPS (`USE_SSL=1`).

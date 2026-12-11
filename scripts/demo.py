@@ -81,7 +81,7 @@ def esperar(fn, timeout=60, cada=1.0):
 
 def cargar_config(args):
     if args.config:
-        return json.loads(Path(args.config).read_text())
+        return json.loads(Path(args.config).read_text(encoding="utf-8"))
     carpeta = RAIZ / "terraform" / "envs" / args.entorno
     try:
         salida = subprocess.run(["terraform", f"-chdir={carpeta}", "output", "-json", "agrosense"],

@@ -25,7 +25,7 @@ errores, avisos = [], []
 def cargar(dir_):
     datos = {"variable": {}, "output": {}, "module": {}, "texto": ""}
     for tf in sorted(dir_.glob("*.tf")):
-        texto = tf.read_text()
+        texto = tf.read_text(encoding="utf-8")
         datos["texto"] += texto
         try:
             doc = hcl2.loads(texto)
@@ -84,7 +84,7 @@ politicas = sorted(RAIZ.glob("modules/*/policies/*.json.tftpl"))
 for p in politicas:
     nombre = p.relative_to(RAIZ)
     try:
-        doc = json.loads(renderizar(p.read_text()))
+        doc = json.loads(renderizar(p.read_text(encoding="utf-8")))
     except json.JSONDecodeError as exc:
         errores.append(f"{nombre}: JSON inválido: {exc}")
         continue

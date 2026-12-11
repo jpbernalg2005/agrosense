@@ -8,9 +8,11 @@ provider "aws" {
 
   skip_credentials_validation = true
   skip_metadata_api_check     = true
-  skip_requesting_account_id  = true
-  s3_use_path_style           = true
-  insecure                    = startswith(var.endpoint, "https://") # certificado autofirmado de MiniStack
+  # false: el provider pide el ID de cuenta a STS (MiniStack responde 000000000000).
+  # Con true, los ARN de Glue y Athena quedan sin cuenta y falla la lectura de tags.
+  skip_requesting_account_id = false
+  s3_use_path_style          = true
+  insecure                   = startswith(var.endpoint, "https://") # certificado autofirmado de MiniStack
 
   endpoints {
     apigatewayv2 = var.endpoint

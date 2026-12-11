@@ -17,10 +17,10 @@
 | 1:30 | Vicente | Editor: árbol `terraform/` | "Son 9 módulos, uno por capa, y dos entornos. El código es el mismo; MiniStack y AWS solo cambian el provider y unas variables." |
 | 2:30 | Vicente | `modules/compute/main.tf`: *event source mapping* + `precondition` | "Lotes de 10, ventana de 5 s, respuesta parcial y máximo 10 Lambdas. Si alguien pone una visibilidad menor que 6 veces el timeout, Terraform no deja aplicar." |
 | 3:15 | Vicente | `policies/processor-policy.json.tftpl` | "Las políticas son JSON. La Lambda solo puede leer `raw/`, escribir `curated/lecturas/` y sus dos tablas. Ningún Allow usa `*`, y un script lo verifica." |
-| 4:00 | Vicente | T1: `ministack -d` · `terraform ... validate` · `terraform ... apply -auto-approve` | Mientras corre: "Crea ~80 recursos: buckets cifrados, la cola con DLQ, 3 tablas, 2 Lambdas, la API, Glue, Athena, alarmas y los roles de usuario." |
+| 4:00 | Vicente | T1: `docker run -d --name ministack -p 4566:4566 agrosense-ministack` (Windows; en Linux/WSL `ministack -d`) · `terraform ... validate` · `terraform ... apply -auto-approve` | Mientras corre: "Crea 72 recursos: buckets cifrados, la cola con DLQ, 3 tablas, 2 Lambdas, la API, Glue, Athena, alarmas y los roles de usuario." |
 | 6:00 | José Pablo | T3: `python scripts/demo.py dlq` | "Subimos un lote corrupto. Lo dejamos corriendo: en unos 3 minutos debería quedar aislado en la DLQ." |
 | 6:30 | José Pablo | T2: `python scripts/demo.py --pausa` | Narrar los 5 pasos (abajo). |
-| 10:00 | José Pablo | T2: `python scripts/demo.py pico --lotes 50` | "Reconexión: 50 lotes de golpe. La cola los absorbe y como máximo trabajan 10 Lambdas. Se procesan en ~3 s." |
+| 10:00 | José Pablo | T2: `python scripts/demo.py pico --lotes 50` | "Reconexión: 50 lotes de golpe. La cola los absorbe y como máximo trabajan 10 Lambdas. Se procesan en unos segundos (~7 s en este equipo)." |
 | 11:00 | Vicente | T2: `python scripts/demo.py athena` | "El historial está en JSONL.gz y Athena lo lee directo. Comprimido pesa 10 veces menos, y Athena cobra por los bytes que lee." |
 | 12:00 | José Pablo | T3: resultado de la DLQ | "Llegó a la DLQ en ~185 s: 3 intentos × 60 s. La cola principal nunca se bloqueó y la alarma avisa." |
 | 13:00 | Vicente | T1: `terraform -chdir=terraform/envs/aws plan` → *No changes* | "Este es el mismo código, aplicado en AWS antes de la clase: el plan muestra que la nube coincide con el código." |

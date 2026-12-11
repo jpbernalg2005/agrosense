@@ -40,7 +40,7 @@ def c(s):
 
 def plantilla(ruta, **valores):
     """Emula templatefile(): ${var}, $${...} literal y %{ if x }...%{ endif }."""
-    t = (TF / ruta).read_text()
+    t = (TF / ruta).read_text(encoding="utf-8")
     t = re.sub(r"%\{\s*if\s+(\w+)\s*\}(.*?)%\{\s*endif\s*\}",
                lambda m: m.group(2) if valores[m.group(1)] else "", t, flags=re.S)
     t = t.replace("$${", "\x00")

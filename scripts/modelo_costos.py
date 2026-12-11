@@ -69,7 +69,7 @@ if __name__ == "__main__":
             print(f"  {k:34s} ${x:8.3f}")
         print(f"  {'TOTAL lista':34s} ${total:8.2f}   por predio ${total / e['predios']:.3f}")
         print(f"  {'TOTAL con nivel siempre gratuito':34s} ${neto:8.2f}")
-    with open(sys.argv[1] if len(sys.argv) > 1 else "costos.json", "w") as f:
+    with open(sys.argv[1] if len(sys.argv) > 1 else "costos.json", "w", encoding="utf-8") as f:
         json.dump(res, f, indent=2, ensure_ascii=False)
     # anual por predio: 8 meses normales + 4 de heladas
     anual = (8 * res["Carga normal"]["por_predio"] + 4 * res["Pico de demanda"]["por_predio"])
