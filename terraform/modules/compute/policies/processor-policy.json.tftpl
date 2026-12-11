@@ -1,0 +1,46 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConsumirColaIngesta",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "${ingest_queue_arn}"
+    },
+    {
+      "Sid": "LeerLotesCrudos",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "${raw_bucket_arn}/raw/*"
+    },
+    {
+      "Sid": "EscribirHistoricoCurado",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject"],
+      "Resource": "${curated_bucket_arn}/curated/lecturas/*"
+    },
+    {
+      "Sid": "EscribirEstadoYAlertas",
+      "Effect": "Allow",
+      "Action": ["dynamodb:PutItem", "dynamodb:BatchWriteItem"],
+      "Resource": ["${lecturas_arn}", "${alertas_arn}"]
+    },
+    {
+      "Sid": "LeerCatalogoZonas",
+      "Effect": "Allow",
+      "Action": ["dynamodb:Query"],
+      "Resource": "${catalogo_arn}"
+    },
+    {
+      "Sid": "EscribirLogsPropios",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:${region}:${account_id}:log-group:/aws/lambda/${processor_name}:*"
+    }
+  ]
+}

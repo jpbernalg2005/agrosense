@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "FirmarSubidaSoloEnRaw",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject"],
+      "Resource": "${raw_bucket_arn}/raw/*"
+    },
+    {
+      "Sid": "VerificarTokenGateway",
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem"],
+      "Resource": "${catalogo_arn}"
+    },
+    {
+      "Sid": "EscribirLogsPropios",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:${region}:${account_id}:log-group:/aws/lambda/${presign_name}:*"
+    }
+  ]
+}

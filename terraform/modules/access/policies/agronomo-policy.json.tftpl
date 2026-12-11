@@ -1,0 +1,56 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EstadoRecienteDelPredioAsignado",
+      "Effect": "Allow",
+      "Action": ["dynamodb:Query", "dynamodb:GetItem"],
+      "Resource": ["${lecturas_arn}", "${alertas_arn}"],
+      "Condition": {
+        "ForAllValues:StringEquals": { "dynamodb:LeadingKeys": ["$${aws:PrincipalTag/predio_id}"] }
+      }
+    },
+    {
+      "Sid": "ConsultasAthenaEnSuWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Resource": "${wg_agronomos_arn}"
+    },
+    {
+      "Sid": "LeerEsquemaGlue",
+      "Effect": "Allow",
+      "Action": ["glue:GetDatabase", "glue:GetTable", "glue:GetPartitions"],
+      "Resource": [
+        "arn:aws:glue:${region}:${account_id}:catalog",
+        "arn:aws:glue:${region}:${account_id}:database/${glue_database}",
+        "arn:aws:glue:${region}:${account_id}:table/${glue_database}/lecturas_curated"
+      ]
+    },
+    {
+      "Sid": "ListarHistorico",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": "${curated_bucket_arn}",
+      "Condition": {
+        "StringLike": { "s3:prefix": ["curated/lecturas/*", "athena-results/agronomos/*"] }
+      }
+    },
+    {
+      "Sid": "LeerHistoricoSoloSuPredio",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "${curated_bucket_arn}/curated/lecturas/fecha=*/predio=$${aws:PrincipalTag/predio_id}/*"
+    },
+    {
+      "Sid": "ResultadosDeSusConsultas",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "${curated_bucket_arn}/athena-results/agronomos/*"
+    }
+  ]
+}

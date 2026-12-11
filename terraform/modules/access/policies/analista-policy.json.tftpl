@@ -1,0 +1,63 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConsultasAthenaEnSuWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Resource": "${wg_analistas_arn}"
+    },
+    {
+      "Sid": "LeerEsquemaGlue",
+      "Effect": "Allow",
+      "Action": ["glue:GetDatabase", "glue:GetTable", "glue:GetPartitions"],
+      "Resource": [
+        "arn:aws:glue:${region}:${account_id}:catalog",
+        "arn:aws:glue:${region}:${account_id}:database/${glue_database}",
+        "arn:aws:glue:${region}:${account_id}:table/${glue_database}/lecturas_curated",
+        "arn:aws:glue:${region}:${account_id}:table/${glue_database}/lecturas_parquet"
+      ]
+    },
+    {
+      "Sid": "ListarHistorico",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": "${curated_bucket_arn}",
+      "Condition": {
+        "StringLike": { "s3:prefix": ["curated/*", "athena-results/analistas/*"] }
+      }
+    },
+    {
+      "Sid": "LeerHistoricoAnonimizado",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "${curated_bucket_arn}/curated/*"
+    },
+    {
+      "Sid": "ResultadosYCompactacion",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": [
+        "${curated_bucket_arn}/athena-results/analistas/*",
+        "${curated_bucket_arn}/curated/parquet/*"
+      ]
+    },
+    {
+      "Sid": "SinAccesoADatosOperacionales",
+      "Effect": "Deny",
+      "Action": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:Scan", "dynamodb:BatchGetItem"],
+      "Resource": ["${lecturas_arn}", "${alertas_arn}", "${catalogo_arn}"]
+    },
+    {
+      "Sid": "SinAccesoALotesCrudos",
+      "Effect": "Deny",
+      "Action": ["s3:GetObject"],
+      "Resource": "${raw_bucket_arn}/*"
+    }
+  ]
+}

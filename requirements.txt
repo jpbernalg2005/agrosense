@@ -1,0 +1,4 @@
+ministack>=1.6
+boto3>=1.34
+duckdb>=1.0        # motor SQL que MiniStack usa para Athena real
+python-hcl2>=7.0   # solo para scripts/verificar_terraform.py

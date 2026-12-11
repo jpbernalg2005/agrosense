@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AsumirConSesionEtiquetada",
+      "Effect": "Allow",
+      "Principal": { "AWS": "${principal}" },
+      "Action": ["sts:AssumeRole", "sts:TagSession"]%{ if requiere_predio },
+      "Condition": { "StringLike": { "aws:RequestTag/predio_id": "PR-*" } }%{ endif }
+    }
+  ]
+}

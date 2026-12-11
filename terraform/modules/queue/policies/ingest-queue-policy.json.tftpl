@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SoloEventosDelBucketRaw",
+      "Effect": "Allow",
+      "Principal": { "Service": "s3.amazonaws.com" },
+      "Action": "sqs:SendMessage",
+      "Resource": "${queue_arn}",
+      "Condition": {
+        "ArnEquals": { "aws:SourceArn": "${raw_bucket_arn}" },
+        "StringEquals": { "aws:SourceAccount": "${account_id}" }
+      }
+    }
+  ]
+}

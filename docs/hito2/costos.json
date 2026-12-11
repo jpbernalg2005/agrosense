@@ -1,0 +1,48 @@
+{
+  "Carga normal": {
+    "componentes": {
+      "API Gateway HTTP": 0.072,
+      "Lambda (presign + processor)": 0.16080065999999998,
+      "S3 (requests + almacenamiento)": 0.7774156800000002,
+      "SQS (cola + DLQ)": 0.34640000000000004,
+      "DynamoDB (on-demand)": 1.0149375,
+      "Athena + Glue Catalog": 0.01,
+      "CloudWatch (logs + 2 alarmas)": 0.272
+    },
+    "volumen": {
+      "lotes_mes": 72000.0,
+      "lambda_invocaciones": 144000.0,
+      "lambda_gbs": 9900.0,
+      "sqs_req": 866000.0,
+      "ddb_wru": 1440500.0,
+      "ddb_gb": 0.36,
+      "logs_gb": 0.144
+    },
+    "total": 2.6535538400000003,
+    "con_free_tier": 1.9843531800000003,
+    "por_predio": 0.10614215360000001
+  },
+  "Pico de demanda": {
+    "componentes": {
+      "API Gateway HTTP": 0.216,
+      "Lambda (presign + processor)": 0.48240198,
+      "S3 (requests + almacenamiento)": 2.38590144,
+      "SQS (cola + DLQ)": 0.5192,
+      "DynamoDB (on-demand)": 3.0751250000000003,
+      "Athena + Glue Catalog": 0.05,
+      "CloudWatch (logs + 2 alarmas)": 0.41600000000000004
+    },
+    "volumen": {
+      "lotes_mes": 216000.0,
+      "lambda_invocaciones": 432000.0,
+      "lambda_gbs": 29700.000000000004,
+      "sqs_req": 1298000.0,
+      "ddb_wru": 4345000.0,
+      "ddb_gb": 1.08,
+      "logs_gb": 0.432
+    },
+    "total": 7.14462842,
+    "con_free_tier": 5.77622644,
+    "por_predio": 0.2857851368
+  }
+}

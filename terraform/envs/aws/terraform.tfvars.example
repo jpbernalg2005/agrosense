@@ -1,0 +1,5 @@
+# Copiar a terraform.tfvars (está en .gitignore) y completar.
+region      = "us-east-1"
+aws_profile = "default"
+alarm_email = "tu-correo@ejemplo.com"
+# El token NO va aquí: export TF_VAR_demo_gateway_token="..."
